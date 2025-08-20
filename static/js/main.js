@@ -28,25 +28,17 @@ document.addEventListener('DOMContentLoaded', function() {
         });
     }
 
-    // Cart quantity controls
-    const quantityBtns = document.querySelectorAll('.quantity-btn');
-    if (quantityBtns.length > 0) {
-        quantityBtns.forEach(btn => {
-            btn.addEventListener('click', function() {
-                const input = this.parentNode.querySelector('.quantity-input');
-                if (input) {
-                    const isIncrement = this.classList.contains('quantity-plus');
-                    let currentValue = parseInt(input.value) || 1;
-                    const maxValue = parseInt(input.getAttribute('max')) || 999;
-                    
-                    if (isIncrement && currentValue < maxValue) {
-                        currentValue++;
-                    } else if (!isIncrement && currentValue > 1) {
-                        currentValue--;
-                    }
-                    
-                    input.value = currentValue;
-                }
+    // Simple input validation for quantity fields
+    const quantityInputs = document.querySelectorAll('input[type="number"][name="quantity"]');
+    if (quantityInputs.length > 0) {
+        quantityInputs.forEach(input => {
+            input.addEventListener('input', function() {
+                const min = parseInt(this.getAttribute('min')) || 1;
+                const max = parseInt(this.getAttribute('max')) || 999;
+                let value = parseInt(this.value) || min;
+                
+                if (value < min) this.value = min;
+                if (value > max) this.value = max;
             });
         });
     }

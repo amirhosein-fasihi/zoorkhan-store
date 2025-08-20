@@ -579,12 +579,44 @@ a:hover {
     background: linear-gradient(135deg, var(--accent-orange), var(--accent-yellow)) !important;
 }
 
-/* Quantity Input Styling */
-.quantity-input {
-    border: 1px solid var(--border-color);
-    border-radius: 0.375rem;
-    max-width: 80px;
-    text-align: center;
-    background-color: var(--bg-secondary);
-    color: var(--text-primary);
+/* Simple Quantity Input Styling */
+input[type="number"] {
+    background-color: var(--bg-secondary) !important;
+    color: var(--text-primary) !important;
+    border: 2px solid var(--border-color) !important;
+    border-radius: 8px !important;
+}
+
+input[type="number"]:focus {
+    border-color: var(--accent-orange) !important;
+    box-shadow: 0 0 0 0.2rem rgba(255, 107, 53, 0.25) !important;
+    outline: none !important;
+}
+
+/* Form styling improvements */
+.form-control:focus {
+    background-color: var(--bg-secondary) !important;
+    color: var(--text-primary) !important;
+    border-color: var(--accent-orange) !important;
+    box-shadow: 0 0 0 0.2rem rgba(255, 107, 53, 0.25) !important;
+}
+
+.form-control::placeholder {
+    color: var(--text-muted) !important;
+}
+
+/* Button hover effects with pure CSS */
+.add-to-cart-btn {
+    transition: all 0.3s ease !important;
+    position: relative !important;
+    overflow: hidden !important;
+}
+
+.add-to-cart-btn:hover {
+    transform: translateY(-2px) !important;
+    box-shadow: 0 8px 25px rgba(255, 107, 53, 0.3) !important;
+}
+
+.add-to-cart-btn:active {
+    transform: translateY(0) !important;
 }
