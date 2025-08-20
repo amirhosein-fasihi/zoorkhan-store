@@ -95,13 +95,19 @@
                     </div>
                     {% endif %}
                     {% else %}
+                    <div class="d-grid gap-2 mb-4">
+                        <a href="{{ url_for('login') }}" class="btn btn-primary btn-lg">
+                            <i class="fas fa-sign-in-alt me-2"></i>
+                            ورود برای خرید محصول
+                        </a>
+                        <a href="{{ url_for('register') }}" class="btn btn-outline-primary btn-lg">
+                            <i class="fas fa-user-plus me-2"></i>
+                            ثبت نام رایگان
+                        </a>
+                    </div>
                     <div class="alert alert-info">
                         <i class="fas fa-info-circle me-2"></i>
-                        برای خرید این محصول لطفا 
-                        <a href="{{ url_for('login') }}" class="alert-link">وارد</a> 
-                        شوید یا 
-                        <a href="{{ url_for('register') }}" class="alert-link">ثبت نام</a> 
-                        کنید.
+                        برای خرید این محصول لطفا وارد شوید یا ثبت نام کنید.
                     </div>
                     {% endif %}
                 </div>

@@ -21,26 +21,34 @@ document.addEventListener('DOMContentLoaded', function() {
     }, observerOptions);
 
     // Observe product cards
-    document.querySelectorAll('.product-card').forEach(card => {
-        observer.observe(card);
-    });
+    const productCards = document.querySelectorAll('.product-card');
+    if (productCards.length > 0) {
+        productCards.forEach(card => {
+            observer.observe(card);
+        });
+    }
 
     // Cart quantity controls
-    document.querySelectorAll('.quantity-btn').forEach(btn => {
-        btn.addEventListener('click', function() {
-            const input = this.parentNode.querySelector('.quantity-input');
-            const isIncrement = this.classList.contains('quantity-plus');
-            let currentValue = parseInt(input.value) || 1;
-            
-            if (isIncrement) {
-                currentValue++;
-            } else if (currentValue > 1) {
-                currentValue--;
-            }
-            
-            input.value = currentValue;
+    const quantityBtns = document.querySelectorAll('.quantity-btn');
+    if (quantityBtns.length > 0) {
+        quantityBtns.forEach(btn => {
+            btn.addEventListener('click', function() {
+                const input = this.parentNode.querySelector('.quantity-input');
+                if (input) {
+                    const isIncrement = this.classList.contains('quantity-plus');
+                    let currentValue = parseInt(input.value) || 1;
+                    
+                    if (isIncrement) {
+                        currentValue++;
+                    } else if (currentValue > 1) {
+                        currentValue--;
+                    }
+                    
+                    input.value = currentValue;
+                }
+            });
         });
-    });
+    }
 
     // Search functionality
     const searchInput = document.getElementById('searchInput');
@@ -61,20 +69,23 @@ document.addEventListener('DOMContentLoaded', function() {
     }
 
     // Add to cart animation
-    document.querySelectorAll('.add-to-cart-btn').forEach(btn => {
-        btn.addEventListener('click', function(e) {
-            // Add loading state
-            const originalText = this.innerHTML;
-            this.innerHTML = '<span class="loading"></span> در حال افزودن...';
-            this.disabled = true;
-            
-            // Simulate loading (form will actually submit)
-            setTimeout(() => {
-                this.innerHTML = originalText;
-                this.disabled = false;
-            }, 2000);
+    const addToCartBtns = document.querySelectorAll('.add-to-cart-btn');
+    if (addToCartBtns.length > 0) {
+        addToCartBtns.forEach(btn => {
+            btn.addEventListener('click', function(e) {
+                // Add loading state
+                const originalText = this.innerHTML;
+                this.innerHTML = '<span class="loading"></span> در حال افزودن...';
+                this.disabled = true;
+                
+                // Simulate loading (form will actually submit)
+                setTimeout(() => {
+                    this.innerHTML = originalText;
+                    this.disabled = false;
+                }, 2000);
+            });
         });
-    });
+    }
 
     // Product image zoom effect
     document.querySelectorAll('.product-image').forEach(img => {
