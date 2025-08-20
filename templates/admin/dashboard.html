@@ -1,0 +1,232 @@
+{% extends "base.html" %}
+
+{% block title %}پنل مدیریت - زورخان{% endblock %}
+
+{% block content %}
+<div class="container py-5">
+    <div class="d-flex justify-content-between align-items-center mb-4">
+        <h2>
+            <i class="fas fa-tachometer-alt me-2"></i>
+            پنل مدیریت زورخان
+        </h2>
+        <span class="badge badge-primary">مدیر</span>
+    </div>
+    
+    <!-- Statistics Cards -->
+    <div class="row g-4 mb-5">
+        <div class="col-md-6 col-lg-3">
+            <div class="card text-center">
+                <div class="card-body">
+                    <i class="fas fa-box fa-2x text-gradient-primary mb-3"></i>
+                    <h3 class="card-title">{{ total_products }}</h3>
+                    <p class="card-text text-muted">تعداد محصولات</p>
+                </div>
+            </div>
+        </div>
+        
+        <div class="col-md-6 col-lg-3">
+            <div class="card text-center">
+                <div class="card-body">
+                    <i class="fas fa-shopping-cart fa-2x text-gradient-primary mb-3"></i>
+                    <h3 class="card-title">{{ total_orders }}</h3>
+                    <p class="card-text text-muted">تعداد سفارشات</p>
+                </div>
+            </div>
+        </div>
+        
+        <div class="col-md-6 col-lg-3">
+            <div class="card text-center">
+                <div class="card-body">
+                    <i class="fas fa-users fa-2x text-gradient-primary mb-3"></i>
+                    <h3 class="card-title">{{ total_users }}</h3>
+                    <p class="card-text text-muted">تعداد کاربران</p>
+                </div>
+            </div>
+        </div>
+        
+        <div class="col-md-6 col-lg-3">
+            <div class="card text-center">
+                <div class="card-body">
+                    <i class="fas fa-chart-line fa-2x text-gradient-primary mb-3"></i>
+                    <h3 class="card-title">{{ recent_orders|length }}</h3>
+                    <p class="card-text text-muted">سفارشات امروز</p>
+                </div>
+            </div>
+        </div>
+    </div>
+    
+    <!-- Quick Actions -->
+    <div class="row g-4 mb-5">
+        <div class="col-md-6">
+            <div class="card">
+                <div class="card-header">
+                    <h5 class="mb-0">
+                        <i class="fas fa-tools me-2"></i>
+                        عملیات سریع
+                    </h5>
+                </div>
+                <div class="card-body">
+                    <div class="d-grid gap-2">
+                        <a href="{{ url_for('admin_products') }}" class="btn btn-primary">
+                            <i class="fas fa-box me-2"></i>
+                            مدیریت محصولات
+                        </a>
+                        <a href="{{ url_for('admin_orders') }}" class="btn btn-secondary">
+                            <i class="fas fa-list-alt me-2"></i>
+                            مدیریت سفارشات
+                        </a>
+                        <button class="btn btn-outline-primary" onclick="exportData()">
+                            <i class="fas fa-download me-2"></i>
+                            دانلود گزارش
+                        </button>
+                    </div>
+                </div>
+            </div>
+        </div>
+        
+        <div class="col-md-6">
+            <div class="card">
+                <div class="card-header">
+                    <h5 class="mb-0">
+                        <i class="fas fa-chart-pie me-2"></i>
+                        آمار فروش
+                    </h5>
+                </div>
+                <div class="card-body text-center">
+                    <canvas id="salesChart" width="300" height="200"></canvas>
+                </div>
+            </div>
+        </div>
+    </div>
+    
+    <!-- Recent Orders -->
+    <div class="card">
+        <div class="card-header d-flex justify-content-between align-items-center">
+            <h5 class="mb-0">
+                <i class="fas fa-clock me-2"></i>
+                آخرین سفارشات
+            </h5>
+            <a href="{{ url_for('admin_orders') }}" class="btn btn-sm btn-outline-primary">
+                مشاهده همه
+            </a>
+        </div>
+        <div class="card-body">
+            {% if recent_orders %}
+            <div class="table-responsive">
+                <table class="table table-dark table-hover">
+                    <thead>
+                        <tr>
+                            <th>شماره سفارش</th>
+                            <th>نام مشتری</th>
+                            <th>مبلغ</th>
+                            <th>وضعیت</th>
+                            <th>تاریخ</th>
+                            <th>عملیات</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for order in recent_orders %}
+                        <tr>
+                            <td>#{{ order.id }}</td>
+                            <td>{{ order.user.first_name }} {{ order.user.last_name }}</td>
+                            <td>{{ "{:,.0f}".format(order.total_amount) }} تومان</td>
+                            <td>
+                                {% if order.status == 'pending' %}
+                                <span class="badge badge-warning">در انتظار</span>
+                                {% elif order.status == 'confirmed' %}
+                                <span class="badge badge-primary">تایید شده</span>
+                                {% elif order.status == 'shipped' %}
+                                <span class="badge badge-info">ارسال شده</span>
+                                {% elif order.status == 'delivered' %}
+                                <span class="badge badge-success">تحویل شده</span>
+                                {% else %}
+                                <span class="badge badge-danger">لغو شده</span>
+                                {% endif %}
+                            </td>
+                            <td>{{ order.created_at.strftime('%Y/%m/%d') }}</td>
+                            <td>
+                                <div class="btn-group" role="group">
+                                    <button type="button" class="btn btn-sm btn-outline-primary dropdown-toggle" 
+                                            data-bs-toggle="dropdown">
+                                        عملیات
+                                    </button>
+                                    <ul class="dropdown-menu bg-dark">
+                                        <li>
+                                            <form action="{{ url_for('update_order_status', order_id=order.id) }}" 
+                                                  method="POST" style="display: inline;">
+                                                <input type="hidden" name="status" value="confirmed">
+                                                <button type="submit" class="dropdown-item text-light">تایید</button>
+                                            </form>
+                                        </li>
+                                        <li>
+                                            <form action="{{ url_for('update_order_status', order_id=order.id) }}" 
+                                                  method="POST" style="display: inline;">
+                                                <input type="hidden" name="status" value="shipped">
+                                                <button type="submit" class="dropdown-item text-light">ارسال</button>
+                                            </form>
+                                        </li>
+                                        <li>
+                                            <form action="{{ url_for('update_order_status', order_id=order.id) }}" 
+                                                  method="POST" style="display: inline;">
+                                                <input type="hidden" name="status" value="delivered">
+                                                <button type="submit" class="dropdown-item text-light">تحویل</button>
+                                            </form>
+                                        </li>
+                                    </ul>
+                                </div>
+                            </td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+            {% else %}
+            <div class="text-center py-4">
+                <i class="fas fa-inbox fa-3x text-muted mb-3"></i>
+                <p class="text-muted">هیچ سفارش جدیدی وجود ندارد.</p>
+            </div>
+            {% endif %}
+        </div>
+    </div>
+</div>
+
+<script>
+function exportData() {
+    // Simple export functionality - in a real app, this would generate a proper report
+    alert('قابلیت دانلود گزارش به زودی اضافه خواهد شد.');
+}
+
+// Simple chart using Chart.js (if available)
+document.addEventListener('DOMContentLoaded', function() {
+    const ctx = document.getElementById('salesChart');
+    if (ctx && typeof Chart !== 'undefined') {
+        new Chart(ctx, {
+            type: 'doughnut',
+            data: {
+                labels: ['در انتظار', 'تایید شده', 'ارسال شده', 'تحویل شده'],
+                datasets: [{
+                    data: [{{ recent_orders|selectattr("status", "equalto", "pending")|list|length }}, 
+                           {{ recent_orders|selectattr("status", "equalto", "confirmed")|list|length }}, 
+                           {{ recent_orders|selectattr("status", "equalto", "shipped")|list|length }}, 
+                           {{ recent_orders|selectattr("status", "equalto", "delivered")|list|length }}],
+                    backgroundColor: ['#f7931e', '#4dabf7', '#2ed573', '#ff6b35']
+                }]
+            },
+            options: {
+                responsive: true,
+                plugins: {
+                    legend: {
+                        labels: {
+                            color: 'white'
+                        }
+                    }
+                }
+            }
+        });
+    } else {
+        // Fallback if Chart.js is not available
+        ctx.innerHTML = '<p class="text-muted text-center">نمودار آماری</p>';
+    }
+});
+</script>
+{% endblock %}

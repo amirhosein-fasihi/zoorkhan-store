@@ -1,0 +1,114 @@
+{% extends "base.html" %}
+
+{% block title %}سفارشات من - زورخان{% endblock %}
+
+{% block content %}
+<div class="container py-5">
+    <h2 class="mb-4">
+        <i class="fas fa-list-alt me-2"></i>
+        سفارشات من
+    </h2>
+    
+    {% if orders %}
+    {% for order in orders %}
+    <div class="card mb-4">
+        <div class="card-header d-flex justify-content-between align-items-center">
+            <div>
+                <h5 class="mb-0">سفارش #{{ order.id }}</h5>
+                <small class="text-muted">{{ order.created_at.strftime('%Y/%m/%d - %H:%M') }}</small>
+            </div>
+            <div>
+                {% if order.status == 'pending' %}
+                <span class="badge badge-warning">در انتظار تایید</span>
+                {% elif order.status == 'confirmed' %}
+                <span class="badge badge-primary">تایید شده</span>
+                {% elif order.status == 'shipped' %}
+                <span class="badge badge-info">ارسال شده</span>
+                {% elif order.status == 'delivered' %}
+                <span class="badge badge-success">تحویل داده شده</span>
+                {% elif order.status == 'cancelled' %}
+                <span class="badge badge-danger">لغو شده</span>
+                {% endif %}
+            </div>
+        </div>
+        <div class="card-body">
+            <div class="row">
+                <div class="col-md-8">
+                    <h6>اقلام سفارش:</h6>
+                    {% for item in order.order_items %}
+                    <div class="d-flex align-items-center mb-2">
+                        {% if item.product.image_filename %}
+                        <img src="{{ url_for('static', filename='images/products/' + item.product.image_filename) }}" 
+                             class="rounded me-3" width="50" height="50" style="object-fit: cover;" 
+                             alt="{{ item.product.name_persian }}">
+                        {% else %}
+                        <div class="bg-secondary rounded me-3 d-flex align-items-center justify-content-center" 
+                             style="width: 50px; height: 50px;">
+                            <i class="fas fa-image text-muted"></i>
+                        </div>
+                        {% endif %}
+                        <div class="flex-grow-1">
+                            <span class="fw-bold">{{ item.product.name_persian }}</span>
+                            <br>
+                            <small class="text-muted">
+                                {{ item.quantity }} × {{ "{:,.0f}".format(item.price) }} تومان
+                                = {{ "{:,.0f}".format(item.quantity * item.price) }} تومان
+                            </small>
+                        </div>
+                    </div>
+                    {% endfor %}
+                </div>
+                <div class="col-md-4">
+                    <div class="card bg-dark">
+                        <div class="card-body">
+                            <h6 class="card-title">اطلاعات سفارش</h6>
+                            <p class="card-text">
+                                <strong>مجموع:</strong> {{ "{:,.0f}".format(order.total_amount) }} تومان<br>
+                                <strong>شماره تماس:</strong> {{ order.phone }}<br>
+                                {% if order.notes %}
+                                <strong>توضیحات:</strong> {{ order.notes }}<br>
+                                {% endif %}
+                            </p>
+                            <div class="mt-2">
+                                <button type="button" class="btn btn-sm btn-outline-primary" 
+                                        data-bs-toggle="modal" data-bs-target="#addressModal{{ order.id }}">
+                                    <i class="fas fa-map-marker-alt me-1"></i>
+                                    مشاهده آدرس
+                                </button>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+    
+    <!-- Address Modal -->
+    <div class="modal fade" id="addressModal{{ order.id }}" tabindex="-1">
+        <div class="modal-dialog">
+            <div class="modal-content bg-dark">
+                <div class="modal-header">
+                    <h5 class="modal-title">آدرس ارسال - سفارش #{{ order.id }}</h5>
+                    <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
+                </div>
+                <div class="modal-body">
+                    <p>{{ order.shipping_address }}</p>
+                </div>
+            </div>
+        </div>
+    </div>
+    {% endfor %}
+    
+    {% else %}
+    <div class="text-center py-5">
+        <i class="fas fa-clipboard-list fa-5x text-muted mb-4"></i>
+        <h3 class="text-muted mb-3">هنوز سفارشی ثبت نکرده‌اید!</h3>
+        <p class="text-muted mb-4">پس از ثبت اولین سفارش، آن را در اینجا مشاهده خواهید کرد.</p>
+        <a href="{{ url_for('products') }}" class="btn btn-primary btn-lg">
+            <i class="fas fa-shopping-bag me-2"></i>
+            شروع خرید
+        </a>
+    </div>
+    {% endif %}
+</div>
+{% endblock %}

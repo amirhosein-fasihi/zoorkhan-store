@@ -1,0 +1,299 @@
+{% extends "base.html" %}
+
+{% block title %}مدیریت محصولات - زورخان{% endblock %}
+
+{% block content %}
+<div class="container py-5">
+    <div class="d-flex justify-content-between align-items-center mb-4">
+        <h2>
+            <i class="fas fa-box me-2"></i>
+            مدیریت محصولات
+        </h2>
+        <button class="btn btn-primary" data-bs-toggle="modal" data-bs-target="#addProductModal">
+            <i class="fas fa-plus me-2"></i>
+            افزودن محصول جدید
+        </button>
+    </div>
+    
+    <!-- Filters -->
+    <div class="card mb-4">
+        <div class="card-body">
+            <div class="row g-3">
+                <div class="col-md-4">
+                    <input type="text" class="form-control" id="searchProducts" 
+                           placeholder="جستجو در محصولات...">
+                </div>
+                <div class="col-md-3">
+                    <select class="form-select" id="filterCategory">
+                        <option value="">همه دسته‌ها</option>
+                        <option value="protein">پروتئین</option>
+                        <option value="creatine">کراتین</option>
+                        <option value="amino">آمینو اسید</option>
+                        <option value="preworkout">پری ورک اوت</option>
+                    </select>
+                </div>
+                <div class="col-md-3">
+                    <select class="form-select" id="filterStatus">
+                        <option value="">همه وضعیت‌ها</option>
+                        <option value="active">فعال</option>
+                        <option value="inactive">غیرفعال</option>
+                    </select>
+                </div>
+                <div class="col-md-2">
+                    <button class="btn btn-outline-primary w-100" onclick="applyFilters()">
+                        <i class="fas fa-filter me-1"></i>
+                        فیلتر
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+    
+    <!-- Products Table -->
+    <div class="card">
+        <div class="card-body">
+            <div class="table-responsive">
+                <table class="table table-dark table-hover">
+                    <thead>
+                        <tr>
+                            <th>تصویر</th>
+                            <th>نام محصول</th>
+                            <th>برند</th>
+                            <th>دسته‌بندی</th>
+                            <th>قیمت</th>
+                            <th>موجودی</th>
+                            <th>وضعیت</th>
+                            <th>عملیات</th>
+                        </tr>
+                    </thead>
+                    <tbody id="productsTableBody">
+                        {% for product in products %}
+                        <tr data-product-id="{{ product.id }}">
+                            <td>
+                                {% if product.image_filename %}
+                                <img src="{{ url_for('static', filename='images/products/' + product.image_filename) }}" 
+                                     width="50" height="50" class="rounded" style="object-fit: cover;" 
+                                     alt="{{ product.name_persian }}">
+                                {% else %}
+                                <div class="bg-secondary rounded d-flex align-items-center justify-content-center" 
+                                     style="width: 50px; height: 50px;">
+                                    <i class="fas fa-image text-muted"></i>
+                                </div>
+                                {% endif %}
+                            </td>
+                            <td>
+                                <strong>{{ product.name_persian }}</strong><br>
+                                <small class="text-muted">{{ product.name }}</small>
+                            </td>
+                            <td>{{ product.brand }}</td>
+                            <td>{{ product.category.name_persian if product.category else '-' }}</td>
+                            <td>{{ "{:,.0f}".format(product.price) }} تومان</td>
+                            <td>
+                                <span class="badge {% if product.stock_quantity > 10 %}badge-success{% elif product.stock_quantity > 0 %}badge-warning{% else %}badge-danger{% endif %}">
+                                    {{ product.stock_quantity }}
+                                </span>
+                            </td>
+                            <td>
+                                {% if product.is_active %}
+                                <span class="badge badge-success">فعال</span>
+                                {% else %}
+                                <span class="badge badge-secondary">غیرفعال</span>
+                                {% endif %}
+                            </td>
+                            <td>
+                                <div class="btn-group" role="group">
+                                    <button type="button" class="btn btn-sm btn-outline-primary" 
+                                            onclick="editProduct({{ product.id }})">
+                                        <i class="fas fa-edit"></i>
+                                    </button>
+                                    <button type="button" class="btn btn-sm btn-outline-warning" 
+                                            onclick="toggleProductStatus({{ product.id }}, {{ product.is_active|lower }})">
+                                        <i class="fas fa-{% if product.is_active %}eye-slash{% else %}eye{% endif %}"></i>
+                                    </button>
+                                    <button type="button" class="btn btn-sm btn-outline-danger" 
+                                            onclick="deleteProduct({{ product.id }})" 
+                                            title="حذف محصول">
+                                        <i class="fas fa-trash"></i>
+                                    </button>
+                                </div>
+                            </td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Add Product Modal -->
+<div class="modal fade" id="addProductModal" tabindex="-1">
+    <div class="modal-dialog modal-lg">
+        <div class="modal-content bg-dark">
+            <div class="modal-header">
+                <h5 class="modal-title">افزودن محصول جدید</h5>
+                <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
+            </div>
+            <form id="addProductForm" class="needs-validation" novalidate>
+                <div class="modal-body">
+                    <div class="row g-3">
+                        <div class="col-md-6">
+                            <label for="name_persian" class="form-label">نام فارسی: *</label>
+                            <input type="text" class="form-control" name="name_persian" required>
+                        </div>
+                        <div class="col-md-6">
+                            <label for="name" class="form-label">نام انگلیسی:</label>
+                            <input type="text" class="form-control" name="name">
+                        </div>
+                        <div class="col-md-6">
+                            <label for="brand" class="form-label">برند: *</label>
+                            <input type="text" class="form-control" name="brand" required>
+                        </div>
+                        <div class="col-md-6">
+                            <label for="category_id" class="form-label">دسته‌بندی: *</label>
+                            <select class="form-select" name="category_id" required>
+                                <option value="">انتخاب کنید</option>
+                                <option value="1">پروتئین</option>
+                                <option value="2">کراتین</option>
+                                <option value="3">آمینو اسید</option>
+                                <option value="4">پری ورک اوت</option>
+                            </select>
+                        </div>
+                        <div class="col-md-4">
+                            <label for="price" class="form-label">قیمت (تومان): *</label>
+                            <input type="number" class="form-control" name="price" required>
+                        </div>
+                        <div class="col-md-4">
+                            <label for="stock_quantity" class="form-label">موجودی: *</label>
+                            <input type="number" class="form-control" name="stock_quantity" required>
+                        </div>
+                        <div class="col-md-4">
+                            <label for="weight" class="form-label">وزن:</label>
+                            <input type="text" class="form-control" name="weight" placeholder="مثال: ۵ کیلو">
+                        </div>
+                        <div class="col-md-6">
+                            <label for="servings" class="form-label">تعداد سرو:</label>
+                            <input type="text" class="form-control" name="servings" placeholder="مثال: ۶۰ سرو">
+                        </div>
+                        <div class="col-md-6">
+                            <label for="flavor" class="form-label">طعم:</label>
+                            <input type="text" class="form-control" name="flavor" placeholder="مثال: شکلات">
+                        </div>
+                        <div class="col-12">
+                            <label for="description_persian" class="form-label">توضیحات فارسی:</label>
+                            <textarea class="form-control" name="description_persian" rows="3"></textarea>
+                        </div>
+                        <div class="col-12">
+                            <label for="image_filename" class="form-label">نام فایل تصویر:</label>
+                            <input type="text" class="form-control" name="image_filename" 
+                                   placeholder="مثال: product_image.jpg">
+                            <small class="text-muted">تصویر باید در پوشه static/images/products/ قرار گیرد</small>
+                        </div>
+                    </div>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">لغو</button>
+                    <button type="submit" class="btn btn-primary">افزودن محصول</button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+
+<script>
+// Search functionality
+document.getElementById('searchProducts').addEventListener('input', function() {
+    const searchTerm = this.value.toLowerCase();
+    const rows = document.querySelectorAll('#productsTableBody tr');
+    
+    rows.forEach(row => {
+        const text = row.textContent.toLowerCase();
+        row.style.display = text.includes(searchTerm) ? '' : 'none';
+    });
+});
+
+// Filter functions
+function applyFilters() {
+    const category = document.getElementById('filterCategory').value;
+    const status = document.getElementById('filterStatus').value;
+    const rows = document.querySelectorAll('#productsTableBody tr');
+    
+    rows.forEach(row => {
+        let showRow = true;
+        
+        // Category filter (simplified)
+        if (category) {
+            const categoryCell = row.cells[3].textContent.toLowerCase();
+            if (!categoryCell.includes(category)) {
+                showRow = false;
+            }
+        }
+        
+        // Status filter
+        if (status) {
+            const statusCell = row.cells[6];
+            const isActive = statusCell.textContent.includes('فعال');
+            if ((status === 'active' && !isActive) || (status === 'inactive' && isActive)) {
+                showRow = false;
+            }
+        }
+        
+        row.style.display = showRow ? '' : 'none';
+    });
+}
+
+// Product management functions
+function editProduct(productId) {
+    alert(`ویرایش محصول ${productId} - این قابلیت به زودی اضافه خواهد شد.`);
+}
+
+function toggleProductStatus(productId, currentStatus) {
+    const newStatus = !currentStatus;
+    if (confirm(`آیا می‌خواهید وضعیت این محصول را تغییر دهید؟`)) {
+        // In a real application, this would make an AJAX call
+        alert(`وضعیت محصول ${productId} تغییر یافت.`);
+        location.reload();
+    }
+}
+
+function deleteProduct(productId) {
+    if (confirm('آیا از حذف این محصول اطمینان دارید؟ این عملیات غیرقابل بازگشت است.')) {
+        // In a real application, this would make an AJAX call
+        alert(`محصول ${productId} حذف شد.`);
+        location.reload();
+    }
+}
+
+// Form validation and submission
+document.getElementById('addProductForm').addEventListener('submit', function(e) {
+    e.preventDefault();
+    
+    if (this.checkValidity()) {
+        // In a real application, this would submit the form data
+        alert('محصول جديد با موفقیت اضافه شد!');
+        bootstrap.Modal.getInstance(document.getElementById('addProductModal')).hide();
+        this.reset();
+        this.classList.remove('was-validated');
+    } else {
+        this.classList.add('was-validated');
+    }
+});
+
+// Bootstrap validation
+(function() {
+    'use strict';
+    window.addEventListener('load', function() {
+        var forms = document.getElementsByClassName('needs-validation');
+        var validation = Array.prototype.filter.call(forms, function(form) {
+            form.addEventListener('submit', function(event) {
+                if (form.checkValidity() === false) {
+                    event.preventDefault();
+                    event.stopPropagation();
+                }
+                form.classList.add('was-validated');
+            }, false);
+        });
+    }, false);
+})();
+</script>
+{% endblock %}

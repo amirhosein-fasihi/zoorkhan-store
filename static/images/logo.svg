@@ -1,0 +1,46 @@
+<svg width="200" height="80" viewBox="0 0 200 80" xmlns="http://www.w3.org/2000/svg">
+  <defs>
+    <linearGradient id="crownGradient" x1="0%" y1="0%" x2="100%" y2="0%">
+      <stop offset="0%" stop-color="#ff6b35"/>
+      <stop offset="33%" stop-color="#f7931e"/>
+      <stop offset="66%" stop-color="#4dabf7"/>
+      <stop offset="100%" stop-color="#ff4757"/>
+    </linearGradient>
+    <linearGradient id="containerGradient" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#ff4757"/>
+      <stop offset="25%" stop-color="#f7931e"/>
+      <stop offset="75%" stop-color="#4dabf7"/>
+      <stop offset="100%" stop-color="#2ed573"/>
+    </linearGradient>
+    <linearGradient id="zGradient" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#4dabf7"/>
+      <stop offset="50%" stop-color="#f7931e"/>
+      <stop offset="100%" stop-color="#ff6b35"/>
+    </linearGradient>
+  </defs>
+  
+  <!-- Crown -->
+  <polygon points="65,15 75,5 85,15 95,5 105,15 100,25 70,25" fill="url(#crownGradient)"/>
+  <rect x="70" y="25" width="30" height="4" fill="url(#crownGradient)"/>
+  
+  <!-- Container/Jar -->
+  <path d="M75,29 Q75,29 75,32 L75,55 Q75,62 82,62 L93,62 Q100,62 100,55 L100,32 Q100,29 100,29 Z" 
+        fill="url(#containerGradient)" stroke="none"/>
+  
+  <!-- Letter Z -->
+  <path d="M80,35 L95,35 L80,52 L95,52" 
+        stroke="url(#zGradient)" 
+        stroke-width="6" 
+        stroke-linecap="round" 
+        fill="none"/>
+  
+  <!-- Text: zoorkhan -->
+  <text x="120" y="45" font-family="Vazirmatn, Arial, sans-serif" font-size="24" font-weight="bold" fill="url(#containerGradient)">
+    zoorkhan
+  </text>
+  
+  <!-- Subtitle -->
+  <text x="120" y="58" font-family="Vazirmatn, Arial, sans-serif" font-size="10" fill="#888888">
+    مکمل‌های ورزشی
+  </text>
+</svg>

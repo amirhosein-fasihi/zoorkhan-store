@@ -1,0 +1,192 @@
+{% extends "base.html" %}
+
+{% block title %}ثبت نام - زورخان{% endblock %}
+
+{% block content %}
+<div class="container py-5">
+    <div class="row justify-content-center">
+        <div class="col-md-8 col-lg-6">
+            <div class="card">
+                <div class="card-body p-5">
+                    <div class="text-center mb-4">
+                        <img src="{{ url_for('static', filename='images/zoorkhan_logo.png') }}" alt="زورخان" height="60" class="mb-3">
+                        <h2>ثبت نام در زورخان</h2>
+                        <p class="text-muted">عضو خانواده بزرگ زورخان شوید</p>
+                    </div>
+                    
+                    <form method="POST" class="needs-validation" novalidate>
+                        <div class="row g-3">
+                            <div class="col-md-6">
+                                <label for="first_name" class="form-label">نام: *</label>
+                                <input type="text" class="form-control" name="first_name" id="first_name" required>
+                                <div class="invalid-feedback">
+                                    لطفا نام خود را وارد کنید.
+                                </div>
+                            </div>
+                            
+                            <div class="col-md-6">
+                                <label for="last_name" class="form-label">نام خانوادگی: *</label>
+                                <input type="text" class="form-control" name="last_name" id="last_name" required>
+                                <div class="invalid-feedback">
+                                    لطفا نام خانوادگی خود را وارد کنید.
+                                </div>
+                            </div>
+                            
+                            <div class="col-12">
+                                <label for="username" class="form-label">نام کاربری: *</label>
+                                <div class="input-group">
+                                    <span class="input-group-text bg-secondary border-secondary">
+                                        <i class="fas fa-user"></i>
+                                    </span>
+                                    <input type="text" class="form-control" name="username" id="username" required>
+                                    <div class="invalid-feedback">
+                                        لطفا نام کاربری منحصر به فرد انتخاب کنید.
+                                    </div>
+                                </div>
+                            </div>
+                            
+                            <div class="col-12">
+                                <label for="email" class="form-label">ایمیل: *</label>
+                                <div class="input-group">
+                                    <span class="input-group-text bg-secondary border-secondary">
+                                        <i class="fas fa-envelope"></i>
+                                    </span>
+                                    <input type="email" class="form-control" name="email" id="email" required>
+                                    <div class="invalid-feedback">
+                                        لطفا ایمیل معتبر وارد کنید.
+                                    </div>
+                                </div>
+                            </div>
+                            
+                            <div class="col-12">
+                                <label for="phone" class="form-label">شماره تلفن:</label>
+                                <div class="input-group">
+                                    <span class="input-group-text bg-secondary border-secondary">
+                                        <i class="fas fa-phone"></i>
+                                    </span>
+                                    <input type="tel" class="form-control" name="phone" id="phone" 
+                                           placeholder="۰۹۱۲۳۴۵۶۷۸۹">
+                                </div>
+                            </div>
+                            
+                            <div class="col-12">
+                                <label for="password" class="form-label">رمز عبور: *</label>
+                                <div class="input-group">
+                                    <span class="input-group-text bg-secondary border-secondary">
+                                        <i class="fas fa-lock"></i>
+                                    </span>
+                                    <input type="password" class="form-control" name="password" id="password" 
+                                           required minlength="6">
+                                    <button type="button" class="btn btn-outline-secondary" onclick="togglePassword('password')">
+                                        <i class="fas fa-eye" id="togglePasswordIcon"></i>
+                                    </button>
+                                    <div class="invalid-feedback">
+                                        رمز عبور باید حداقل ۶ کاراکتر باشد.
+                                    </div>
+                                </div>
+                            </div>
+                            
+                            <div class="col-12">
+                                <label for="confirm_password" class="form-label">تکرار رمز عبور: *</label>
+                                <div class="input-group">
+                                    <span class="input-group-text bg-secondary border-secondary">
+                                        <i class="fas fa-lock"></i>
+                                    </span>
+                                    <input type="password" class="form-control" name="confirm_password" 
+                                           id="confirm_password" required>
+                                    <button type="button" class="btn btn-outline-secondary" onclick="togglePassword('confirm_password')">
+                                        <i class="fas fa-eye" id="toggleConfirmPasswordIcon"></i>
+                                    </button>
+                                    <div class="invalid-feedback">
+                                        تکرار رمز عبور باید با رمز عبور یکسان باشد.
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                        
+                        <div class="form-check mt-3">
+                            <input class="form-check-input" type="checkbox" id="terms" required>
+                            <label class="form-check-label" for="terms">
+                                <a href="#" class="text-primary">قوانین و مقررات</a> را مطالعه کرده و با آن موافقم.
+                            </label>
+                            <div class="invalid-feedback">
+                                برای ثبت نام باید قوانین را بپذیرید.
+                            </div>
+                        </div>
+                        
+                        <div class="d-grid gap-2 mt-4 mb-3">
+                            <button type="submit" class="btn btn-primary btn-lg">
+                                <i class="fas fa-user-plus me-2"></i>
+                                ثبت نام
+                            </button>
+                        </div>
+                        
+                        <div class="text-center">
+                            <p class="mb-0">قبلا ثبت نام کرده‌اید؟</p>
+                            <a href="{{ url_for('login') }}" class="btn btn-link">
+                                <i class="fas fa-sign-in-alt me-1"></i>
+                                وارد شوید
+                            </a>
+                        </div>
+                    </form>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+// Form validation
+(function() {
+    'use strict';
+    window.addEventListener('load', function() {
+        var forms = document.getElementsByClassName('needs-validation');
+        var validation = Array.prototype.filter.call(forms, function(form) {
+            form.addEventListener('submit', function(event) {
+                const password = document.getElementById('password').value;
+                const confirmPassword = document.getElementById('confirm_password').value;
+                
+                if (password !== confirmPassword) {
+                    document.getElementById('confirm_password').setCustomValidity('رمز عبور مطابقت ندارد');
+                } else {
+                    document.getElementById('confirm_password').setCustomValidity('');
+                }
+                
+                if (form.checkValidity() === false) {
+                    event.preventDefault();
+                    event.stopPropagation();
+                }
+                form.classList.add('was-validated');
+            }, false);
+        });
+    }, false);
+})();
+
+// Toggle password visibility
+function togglePassword(fieldId) {
+    const field = document.getElementById(fieldId);
+    const iconId = fieldId === 'password' ? 'togglePasswordIcon' : 'toggleConfirmPasswordIcon';
+    const icon = document.getElementById(iconId);
+    
+    if (field.type === 'password') {
+        field.type = 'text';
+        icon.className = 'fas fa-eye-slash';
+    } else {
+        field.type = 'password';
+        icon.className = 'fas fa-eye';
+    }
+}
+
+// Password match validation
+document.getElementById('confirm_password').addEventListener('input', function() {
+    const password = document.getElementById('password').value;
+    const confirmPassword = this.value;
+    
+    if (password !== confirmPassword) {
+        this.setCustomValidity('رمز عبور مطابقت ندارد');
+    } else {
+        this.setCustomValidity('');
+    }
+});
+</script>
+{% endblock %}

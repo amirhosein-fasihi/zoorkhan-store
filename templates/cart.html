@@ -1,0 +1,168 @@
+{% extends "base.html" %}
+
+{% block title %}سبد خرید - زورخان{% endblock %}
+
+{% block content %}
+<div class="container py-5">
+    <h2 class="mb-4">
+        <i class="fas fa-shopping-cart me-2"></i>
+        سبد خرید
+    </h2>
+    
+    {% if cart_items %}
+    <div class="row">
+        <div class="col-lg-8">
+            <!-- Cart Items -->
+            {% for item in cart_items %}
+            <div class="card mb-3">
+                <div class="row g-0">
+                    <div class="col-md-3">
+                        {% if item.product.image_filename %}
+                        <img src="{{ url_for('static', filename='images/products/' + item.product.image_filename) }}" 
+                             class="img-fluid rounded-start h-100" alt="{{ item.product.name_persian }}" style="object-fit: cover;">
+                        {% else %}
+                        <div class="bg-secondary h-100 d-flex align-items-center justify-content-center rounded-start">
+                            <i class="fas fa-image fa-2x text-muted"></i>
+                        </div>
+                        {% endif %}
+                    </div>
+                    <div class="col-md-9">
+                        <div class="card-body">
+                            <div class="d-flex justify-content-between">
+                                <div class="flex-grow-1">
+                                    <h5 class="card-title">{{ item.product.name_persian }}</h5>
+                                    <p class="card-text text-muted">{{ item.product.brand }}</p>
+                                    <p class="card-text">
+                                        <span class="product-price">{{ "{:,.0f}".format(item.product.price) }} تومان</span>
+                                    </p>
+                                </div>
+                                <div class="text-end">
+                                    <a href="{{ url_for('remove_from_cart', cart_item_id=item.id) }}" 
+                                       class="btn btn-sm btn-outline-danger mb-2"
+                                       onclick="return confirm('آیا از حذف این محصول اطمینان دارید؟')">
+                                        <i class="fas fa-trash"></i>
+                                    </a>
+                                </div>
+                            </div>
+                            
+                            <!-- Quantity Update -->
+                            <form action="{{ url_for('update_cart', cart_item_id=item.id) }}" method="POST" class="mt-3">
+                                <div class="row align-items-center">
+                                    <div class="col-sm-4">
+                                        <label for="quantity{{ item.id }}" class="form-label">تعداد:</label>
+                                        <div class="input-group">
+                                            <button type="button" class="btn btn-outline-secondary" 
+                                                    onclick="decreaseQuantity('quantity{{ item.id }}')">
+                                                <i class="fas fa-minus"></i>
+                                            </button>
+                                            <input type="number" class="form-control text-center" 
+                                                   name="quantity" id="quantity{{ item.id }}" 
+                                                   value="{{ item.quantity }}" min="1" max="{{ item.product.stock_quantity }}">
+                                            <button type="button" class="btn btn-outline-secondary" 
+                                                    onclick="increaseQuantity('quantity{{ item.id }}', {{ item.product.stock_quantity }})">
+                                                <i class="fas fa-plus"></i>
+                                            </button>
+                                        </div>
+                                    </div>
+                                    <div class="col-sm-4">
+                                        <button type="submit" class="btn btn-primary">
+                                            <i class="fas fa-sync me-1"></i>
+                                            به‌روزرسانی
+                                        </button>
+                                    </div>
+                                    <div class="col-sm-4 text-end">
+                                        <strong class="h5">{{ "{:,.0f}".format(item.product.price * item.quantity) }} تومان</strong>
+                                    </div>
+                                </div>
+                            </form>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            {% endfor %}
+        </div>
+        
+        <!-- Order Summary -->
+        <div class="col-lg-4">
+            <div class="card sticky-top" style="top: 100px;">
+                <div class="card-header">
+                    <h5 class="mb-0">خلاصه سفارش</h5>
+                </div>
+                <div class="card-body">
+                    <div class="d-flex justify-content-between mb-2">
+                        <span>تعداد اقلام:</span>
+                        <span>{{ cart_items|sum(attribute='quantity') }}</span>
+                    </div>
+                    <div class="d-flex justify-content-between mb-2">
+                        <span>قیمت کل:</span>
+                        <span>{{ "{:,.0f}".format(total) }} تومان</span>
+                    </div>
+                    <div class="d-flex justify-content-between mb-2">
+                        <span>هزینه ارسال:</span>
+                        <span>{% if total >= 500000 %}رایگان{% else %}۵۰,۰۰۰ تومان{% endif %}</span>
+                    </div>
+                    <hr>
+                    <div class="d-flex justify-content-between mb-3">
+                        <strong>مجموع نهایی:</strong>
+                        <strong class="text-gradient-primary h5">
+                            {{ "{:,.0f}".format(total + (50000 if total < 500000 else 0)) }} تومان
+                        </strong>
+                    </div>
+                    
+                    {% if total >= 500000 %}
+                    <div class="alert alert-success small">
+                        <i class="fas fa-check-circle me-1"></i>
+                        شما مشمول ارسال رایگان هستید!
+                    </div>
+                    {% else %}
+                    <div class="alert alert-info small">
+                        <i class="fas fa-info-circle me-1"></i>
+                        برای ارسال رایگان {{ "{:,.0f}".format(500000 - total) }} تومان دیگر خرید کنید.
+                    </div>
+                    {% endif %}
+                    
+                    <div class="d-grid gap-2">
+                        <a href="{{ url_for('checkout') }}" class="btn btn-primary btn-lg">
+                            <i class="fas fa-credit-card me-2"></i>
+                            ادامه خرید
+                        </a>
+                        <a href="{{ url_for('products') }}" class="btn btn-outline-secondary">
+                            <i class="fas fa-arrow-right me-2"></i>
+                            ادامه خرید
+                        </a>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+    {% else %}
+    <div class="text-center py-5">
+        <i class="fas fa-shopping-cart fa-5x text-muted mb-4"></i>
+        <h3 class="text-muted mb-3">سبد خرید شما خالی است!</h3>
+        <p class="text-muted mb-4">هنوز محصولی به سبد خرید خود اضافه نکرده‌اید.</p>
+        <a href="{{ url_for('products') }}" class="btn btn-primary btn-lg">
+            <i class="fas fa-shopping-bag me-2"></i>
+            شروع خرید
+        </a>
+    </div>
+    {% endif %}
+</div>
+
+<script>
+function increaseQuantity(inputId, max) {
+    const input = document.getElementById(inputId);
+    let value = parseInt(input.value) || 1;
+    if (value < max) {
+        input.value = value + 1;
+    }
+}
+
+function decreaseQuantity(inputId) {
+    const input = document.getElementById(inputId);
+    let value = parseInt(input.value) || 1;
+    if (value > 1) {
+        input.value = value - 1;
+    }
+}
+</script>
+{% endblock %}

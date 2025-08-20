@@ -1,0 +1,183 @@
+{% extends "base.html" %}
+
+{% block title %}تسویه حساب - زورخان{% endblock %}
+
+{% block content %}
+<div class="container py-5">
+    <h2 class="mb-4">
+        <i class="fas fa-credit-card me-2"></i>
+        تسویه حساب
+    </h2>
+    
+    <div class="row">
+        <!-- Checkout Form -->
+        <div class="col-lg-7">
+            <form action="{{ url_for('place_order') }}" method="POST" class="needs-validation" novalidate>
+                <!-- Shipping Information -->
+                <div class="card mb-4">
+                    <div class="card-header">
+                        <h5 class="mb-0">اطلاعات ارسال</h5>
+                    </div>
+                    <div class="card-body">
+                        <div class="row g-3">
+                            <div class="col-md-6">
+                                <label for="first_name" class="form-label">نام:</label>
+                                <input type="text" class="form-control" id="first_name" 
+                                       value="{{ current_user.first_name or '' }}" readonly>
+                            </div>
+                            <div class="col-md-6">
+                                <label for="last_name" class="form-label">نام خانوادگی:</label>
+                                <input type="text" class="form-control" id="last_name" 
+                                       value="{{ current_user.last_name or '' }}" readonly>
+                            </div>
+                            <div class="col-12">
+                                <label for="phone" class="form-label">شماره تلفن: *</label>
+                                <input type="tel" class="form-control" name="phone" id="phone" 
+                                       value="{{ current_user.phone or '' }}" required
+                                       placeholder="۰۹۱۲۳۴۵۶۷۸۹">
+                                <div class="invalid-feedback">
+                                    لطفا شماره تلفن معتبر وارد کنید.
+                                </div>
+                            </div>
+                            <div class="col-12">
+                                <label for="shipping_address" class="form-label">آدرس کامل: *</label>
+                                <textarea class="form-control" name="shipping_address" id="shipping_address" 
+                                          rows="3" required placeholder="آدرس کامل خود را وارد کنید...">{{ current_user.address or '' }}</textarea>
+                                <div class="invalid-feedback">
+                                    لطفا آدرس کامل را وارد کنید.
+                                </div>
+                            </div>
+                            <div class="col-12">
+                                <label for="notes" class="form-label">توضیحات اضافی:</label>
+                                <textarea class="form-control" name="notes" id="notes" 
+                                          rows="2" placeholder="توضیحات اضافی برای سفارش (اختیاری)..."></textarea>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                
+                <!-- Payment Method -->
+                <div class="card mb-4">
+                    <div class="card-header">
+                        <h5 class="mb-0">روش پرداخت</h5>
+                    </div>
+                    <div class="card-body">
+                        <div class="form-check">
+                            <input class="form-check-input" type="radio" name="payment_method" 
+                                   id="cod" value="cod" checked>
+                            <label class="form-check-label" for="cod">
+                                <i class="fas fa-money-bill-wave me-2"></i>
+                                پرداخت در محل (نقدی)
+                            </label>
+                        </div>
+                        <div class="form-check">
+                            <input class="form-check-input" type="radio" name="payment_method" 
+                                   id="online" value="online" disabled>
+                            <label class="form-check-label text-muted" for="online">
+                                <i class="fas fa-credit-card me-2"></i>
+                                پرداخت آنلاین (به زودی)
+                            </label>
+                        </div>
+                    </div>
+                </div>
+                
+                <!-- Terms and Conditions -->
+                <div class="form-check mb-4">
+                    <input class="form-check-input" type="checkbox" id="terms" required>
+                    <label class="form-check-label" for="terms">
+                        <a href="#" class="text-primary">قوانین و مقررات</a> را مطالعه کرده و با آن موافقم.
+                    </label>
+                    <div class="invalid-feedback">
+                        برای ادامه باید قوانین را بپذیرید.
+                    </div>
+                </div>
+                
+                <!-- Submit Button -->
+                <button type="submit" class="btn btn-primary btn-lg w-100">
+                    <i class="fas fa-check me-2"></i>
+                    تایید و ثبت سفارش
+                </button>
+            </form>
+        </div>
+        
+        <!-- Order Summary -->
+        <div class="col-lg-5">
+            <div class="card sticky-top" style="top: 100px;">
+                <div class="card-header">
+                    <h5 class="mb-0">خلاصه سفارش</h5>
+                </div>
+                <div class="card-body">
+                    <!-- Cart Items -->
+                    {% for item in cart_items %}
+                    <div class="d-flex mb-3">
+                        {% if item.product.image_filename %}
+                        <img src="{{ url_for('static', filename='images/products/' + item.product.image_filename) }}" 
+                             class="rounded me-3" width="60" height="60" style="object-fit: cover;" 
+                             alt="{{ item.product.name_persian }}">
+                        {% else %}
+                        <div class="bg-secondary rounded me-3 d-flex align-items-center justify-content-center" 
+                             style="width: 60px; height: 60px;">
+                            <i class="fas fa-image text-muted"></i>
+                        </div>
+                        {% endif %}
+                        <div class="flex-grow-1">
+                            <h6 class="mb-1">{{ item.product.name_persian }}</h6>
+                            <small class="text-muted">{{ item.product.brand }}</small>
+                            <div class="d-flex justify-content-between">
+                                <span>{{ item.quantity }} × {{ "{:,.0f}".format(item.product.price) }}</span>
+                                <span>{{ "{:,.0f}".format(item.product.price * item.quantity) }} تومان</span>
+                            </div>
+                        </div>
+                    </div>
+                    {% endfor %}
+                    
+                    <hr>
+                    
+                    <!-- Summary -->
+                    <div class="d-flex justify-content-between mb-2">
+                        <span>جمع کل:</span>
+                        <span>{{ "{:,.0f}".format(total) }} تومان</span>
+                    </div>
+                    <div class="d-flex justify-content-between mb-2">
+                        <span>هزینه ارسال:</span>
+                        <span>{% if total >= 500000 %}رایگان{% else %}۵۰,۰۰۰ تومان{% endif %}</span>
+                    </div>
+                    <hr>
+                    <div class="d-flex justify-content-between mb-3">
+                        <strong>مجموع قابل پرداخت:</strong>
+                        <strong class="text-gradient-primary h5">
+                            {{ "{:,.0f}".format(total + (50000 if total < 500000 else 0)) }} تومان
+                        </strong>
+                    </div>
+                    
+                    {% if total >= 500000 %}
+                    <div class="alert alert-success small">
+                        <i class="fas fa-check-circle me-1"></i>
+                        شما مشمول ارسال رایگان هستید!
+                    </div>
+                    {% endif %}
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+// Form validation
+(function() {
+    'use strict';
+    window.addEventListener('load', function() {
+        var forms = document.getElementsByClassName('needs-validation');
+        var validation = Array.prototype.filter.call(forms, function(form) {
+            form.addEventListener('submit', function(event) {
+                if (form.checkValidity() === false) {
+                    event.preventDefault();
+                    event.stopPropagation();
+                }
+                form.classList.add('was-validated');
+            }, false);
+        });
+    }, false);
+})();
+</script>
+{% endblock %}

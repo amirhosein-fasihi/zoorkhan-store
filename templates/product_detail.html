@@ -1,0 +1,179 @@
+{% extends "base.html" %}
+
+{% block title %}{{ product.name_persian }} - زورخان{% endblock %}
+
+{% block content %}
+<div class="container py-5">
+    <div class="row">
+        <!-- Product Image -->
+        <div class="col-lg-6 mb-4">
+            <div class="card">
+                {% if product.image_filename %}
+                <img src="{{ url_for('static', filename='images/products/' + product.image_filename) }}" 
+                     class="card-img-top" alt="{{ product.name_persian }}" style="height: 500px; object-fit: cover;">
+                {% else %}
+                <div class="card-img-top bg-secondary d-flex align-items-center justify-content-center" style="height: 500px;">
+                    <i class="fas fa-image fa-5x text-muted"></i>
+                </div>
+                {% endif %}
+            </div>
+        </div>
+        
+        <!-- Product Details -->
+        <div class="col-lg-6">
+            <div class="card">
+                <div class="card-body">
+                    <h1 class="card-title h2 mb-3">{{ product.name_persian }}</h1>
+                    
+                    <div class="mb-3">
+                        <span class="badge badge-primary fs-6">{{ product.brand }}</span>
+                        {% if product.stock_quantity > 0 %}
+                        <span class="badge badge-success fs-6">موجود</span>
+                        {% else %}
+                        <span class="badge badge-danger fs-6">ناموجود</span>
+                        {% endif %}
+                    </div>
+                    
+                    <div class="mb-4">
+                        <span class="h3 product-price">{{ "{:,.0f}".format(product.price) }} تومان</span>
+                    </div>
+                    
+                    <!-- Product Specifications -->
+                    <div class="mb-4">
+                        <h5>مشخصات محصول</h5>
+                        <ul class="list-unstyled">
+                            {% if product.weight %}
+                            <li><strong>وزن:</strong> {{ product.weight }}</li>
+                            {% endif %}
+                            {% if product.servings %}
+                            <li><strong>تعداد سرو:</strong> {{ product.servings }}</li>
+                            {% endif %}
+                            {% if product.flavor %}
+                            <li><strong>طعم:</strong> {{ product.flavor }}</li>
+                            {% endif %}
+                            <li><strong>موجودی:</strong> {{ product.stock_quantity }} عدد</li>
+                        </ul>
+                    </div>
+                    
+                    {% if product.description_persian %}
+                    <div class="mb-4">
+                        <h5>توضیحات</h5>
+                        <p class="text-muted">{{ product.description_persian }}</p>
+                    </div>
+                    {% endif %}
+                    
+                    <!-- Add to Cart Form -->
+                    {% if current_user.is_authenticated %}
+                    {% if product.stock_quantity > 0 %}
+                    <form action="{{ url_for('add_to_cart', product_id=product.id) }}" method="POST" class="mb-4">
+                        <div class="row g-3 align-items-end">
+                            <div class="col-md-3">
+                                <label for="quantity" class="form-label">تعداد:</label>
+                                <div class="input-group">
+                                    <button type="button" class="btn btn-outline-secondary quantity-btn quantity-minus">
+                                        <i class="fas fa-minus"></i>
+                                    </button>
+                                    <input type="number" class="form-control text-center quantity-input" 
+                                           name="quantity" id="quantity" value="1" min="1" max="{{ product.stock_quantity }}">
+                                    <button type="button" class="btn btn-outline-secondary quantity-btn quantity-plus">
+                                        <i class="fas fa-plus"></i>
+                                    </button>
+                                </div>
+                            </div>
+                            <div class="col-md-9">
+                                <button type="submit" class="btn btn-primary btn-lg w-100 add-to-cart-btn">
+                                    <i class="fas fa-cart-plus me-2"></i>
+                                    افزودن به سبد خرید
+                                </button>
+                            </div>
+                        </div>
+                    </form>
+                    {% else %}
+                    <div class="alert alert-warning">
+                        <i class="fas fa-exclamation-triangle me-2"></i>
+                        این محصول در حال حاضر موجود نیست.
+                    </div>
+                    {% endif %}
+                    {% else %}
+                    <div class="alert alert-info">
+                        <i class="fas fa-info-circle me-2"></i>
+                        برای خرید این محصول لطفا 
+                        <a href="{{ url_for('login') }}" class="alert-link">وارد</a> 
+                        شوید یا 
+                        <a href="{{ url_for('register') }}" class="alert-link">ثبت نام</a> 
+                        کنید.
+                    </div>
+                    {% endif %}
+                </div>
+            </div>
+        </div>
+    </div>
+    
+    <!-- Related Products -->
+    {% if related_products %}
+    <section class="mt-5">
+        <h3 class="mb-4">محصولات مشابه</h3>
+        <div class="row g-4">
+            {% for related_product in related_products %}
+            <div class="col-md-6 col-lg-3">
+                <div class="card product-card h-100">
+                    {% if related_product.image_filename %}
+                    <img src="{{ url_for('static', filename='images/products/' + related_product.image_filename) }}" 
+                         class="card-img-top product-image" alt="{{ related_product.name_persian }}">
+                    {% else %}
+                    <div class="card-img-top bg-secondary d-flex align-items-center justify-content-center" style="height: 200px;">
+                        <i class="fas fa-image fa-2x text-muted"></i>
+                    </div>
+                    {% endif %}
+                    
+                    <div class="card-body d-flex flex-column">
+                        <h5 class="card-title">{{ related_product.name_persian }}</h5>
+                        <p class="card-text text-muted">{{ related_product.brand }}</p>
+                        
+                        <div class="mt-auto">
+                            <div class="d-flex justify-content-between align-items-center mb-3">
+                                <span class="product-price">{{ "{:,.0f}".format(related_product.price) }} تومان</span>
+                                {% if related_product.stock_quantity > 0 %}
+                                <span class="badge badge-success">موجود</span>
+                                {% else %}
+                                <span class="badge badge-danger">ناموجود</span>
+                                {% endif %}
+                            </div>
+                            <a href="{{ url_for('product_detail', product_id=related_product.id) }}" 
+                               class="btn btn-outline-primary w-100">
+                                <i class="fas fa-eye me-2"></i>
+                                مشاهده جزئیات
+                            </a>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            {% endfor %}
+        </div>
+    </section>
+    {% endif %}
+</div>
+
+<script>
+document.addEventListener('DOMContentLoaded', function() {
+    const quantityInput = document.getElementById('quantity');
+    const minusBtn = document.querySelector('.quantity-minus');
+    const plusBtn = document.querySelector('.quantity-plus');
+    const maxQuantity = {{ product.stock_quantity }};
+    
+    minusBtn.addEventListener('click', function() {
+        let currentValue = parseInt(quantityInput.value) || 1;
+        if (currentValue > 1) {
+            quantityInput.value = currentValue - 1;
+        }
+    });
+    
+    plusBtn.addEventListener('click', function() {
+        let currentValue = parseInt(quantityInput.value) || 1;
+        if (currentValue < maxQuantity) {
+            quantityInput.value = currentValue + 1;
+        }
+    });
+});
+</script>
+{% endblock %}
