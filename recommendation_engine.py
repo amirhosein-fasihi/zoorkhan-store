@@ -159,66 +159,59 @@ class RecommendationEngine:
         user_products = set()
         
         # Get products user has interacted with (purchased, viewed, added to cart)
-        purchased = db.session.query(OrderItem.product_id).join(Order).filter(
+        purchased_products = [p[0] for p in db.session.query(OrderItem.product_id).join(Order).filter(
             Order.user_id == user_id
-        ).subquery()
+        ).all()]
         
-        viewed = db.session.query(UserProductView.product_id).filter(
+        viewed_products = [p[0] for p in db.session.query(UserProductView.product_id).filter(
             UserProductView.user_id == user_id
-        ).subquery()
+        ).all()]
         
-        carted = db.session.query(CartItem.product_id).filter(
+        carted_products = [p[0] for p in db.session.query(CartItem.product_id).filter(
             CartItem.user_id == user_id
-        ).subquery()
+        ).all()]
         
         # Combine all interactions
-        user_interactions = db.session.query(Product.id).filter(
-            db.or_(
-                Product.id.in_(purchased),
-                Product.id.in_(viewed),
-                Product.id.in_(carted)
-            )
-        ).all()
+        user_product_ids = set(purchased_products + viewed_products + carted_products)
         
-        user_products = {p[0] for p in user_interactions}
-        
-        if not user_products:
+        if not user_product_ids:
             return []
         
         # Find similar users based on overlapping product interactions
         similar_users = defaultdict(int)
         
         # Users who bought similar products
-        similar_user_query = db.session.query(
-            Order.user_id,
-            func.count(OrderItem.product_id).label('overlap')
-        ).join(OrderItem).filter(
-            and_(
-                OrderItem.product_id.in_(user_products),
-                Order.user_id != user_id
-            )
-        ).group_by(Order.user_id).having(
-            func.count(OrderItem.product_id) >= 2
-        ).order_by(desc('overlap')).limit(10)
+        if user_product_ids:
+            similar_user_query = db.session.query(
+                Order.user_id,
+                func.count(OrderItem.product_id).label('overlap')
+            ).join(OrderItem).filter(
+                and_(
+                    OrderItem.product_id.in_(list(user_product_ids)),
+                    Order.user_id != user_id
+                )
+            ).group_by(Order.user_id).having(
+                func.count(OrderItem.product_id) >= 2
+            ).order_by(desc('overlap')).limit(10)
         
-        for similar_user_id, overlap_count in similar_user_query:
-            similar_users[similar_user_id] += overlap_count * 2  # Purchase weight
+            for similar_user_id, overlap_count in similar_user_query:
+                similar_users[similar_user_id] += overlap_count * 2  # Purchase weight
         
-        # Users who viewed similar products
-        similar_view_query = db.session.query(
-            UserProductView.user_id,
-            func.count(UserProductView.product_id).label('overlap')
-        ).filter(
-            and_(
-                UserProductView.product_id.in_(user_products),
-                UserProductView.user_id != user_id
-            )
-        ).group_by(UserProductView.user_id).having(
-            func.count(UserProductView.product_id) >= 3
-        ).order_by(desc('overlap')).limit(10)
+            # Users who viewed similar products
+            similar_view_query = db.session.query(
+                UserProductView.user_id,
+                func.count(UserProductView.product_id).label('overlap')
+            ).filter(
+                and_(
+                    UserProductView.product_id.in_(list(user_product_ids)),
+                    UserProductView.user_id != user_id
+                )
+            ).group_by(UserProductView.user_id).having(
+                func.count(UserProductView.product_id) >= 3
+            ).order_by(desc('overlap')).limit(10)
         
-        for similar_user_id, overlap_count in similar_view_query:
-            similar_users[similar_user_id] += overlap_count  # View weight
+            for similar_user_id, overlap_count in similar_view_query:
+                similar_users[similar_user_id] += overlap_count  # View weight
         
         # Get recommendations from similar users
         recommendations = []
@@ -227,7 +220,7 @@ class RecommendationEngine:
             similar_user_products = db.session.query(OrderItem.product_id).join(Order).filter(
                 and_(
                     Order.user_id == similar_user_id,
-                    ~OrderItem.product_id.in_(user_products),
+                    ~OrderItem.product_id.in_(list(user_product_ids)),
                     ~OrderItem.product_id.in_(exclude_product_ids)
                 )
             ).distinct().limit(5).all()

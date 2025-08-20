@@ -37,10 +37,11 @@ document.addEventListener('DOMContentLoaded', function() {
                 if (input) {
                     const isIncrement = this.classList.contains('quantity-plus');
                     let currentValue = parseInt(input.value) || 1;
+                    const maxValue = parseInt(input.getAttribute('max')) || 999;
                     
-                    if (isIncrement) {
+                    if (isIncrement && currentValue < maxValue) {
                         currentValue++;
-                    } else if (currentValue > 1) {
+                    } else if (!isIncrement && currentValue > 1) {
                         currentValue--;
                     }
                     
