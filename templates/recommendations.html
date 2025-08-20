@@ -1,0 +1,198 @@
+{% extends "base.html" %}
+
+{% block title %}پیشنهادات شخصی - زورخان{% endblock %}
+
+{% block content %}
+<div class="container py-5">
+    <!-- Page Header -->
+    <div class="text-center mb-5">
+        <h1 class="display-4 mb-3">
+            <i class="fas fa-magic me-3"></i>
+            پیشنهادات ویژه برای شما
+        </h1>
+        <p class="lead text-muted">محصولاتی که خصوصا برای سلیقه شما انتخاب شده‌اند</p>
+    </div>
+
+    <!-- User Preferences Summary -->
+    {% if user_categories %}
+    <div class="row mb-5">
+        <div class="col-12">
+            <div class="card bg-gradient" style="background: linear-gradient(135deg, var(--accent-orange), var(--accent-yellow));">
+                <div class="card-body text-center">
+                    <h4 class="text-white mb-3">
+                        <i class="fas fa-chart-line me-2"></i>
+                        علایق شما
+                    </h4>
+                    <div class="row justify-content-center">
+                        {% for category_id, category_name, score in user_categories %}
+                        <div class="col-auto mb-2">
+                            <span class="badge bg-light text-dark fs-6 px-3 py-2">
+                                {{ category_name }}
+                                <small class="ms-2 opacity-75">{{ "%.0f"|format(score) }}%</small>
+                            </span>
+                        </div>
+                        {% endfor %}
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+    {% endif %}
+
+    <!-- Recommendations Grid -->
+    {% if recommendations %}
+    <div class="row g-4">
+        {% for product in recommendations %}
+        <div class="col-md-6 col-lg-4 col-xl-3">
+            <div class="card product-card h-100 recommendation-card">
+                {% if product.image_filename %}
+                <img src="{{ url_for('static', filename='images/products/' + product.image_filename) }}" 
+                     class="card-img-top product-image" alt="{{ product.name_persian }}" loading="lazy">
+                {% else %}
+                <div class="card-img-top bg-secondary d-flex align-items-center justify-content-center" style="height: 200px;">
+                    <i class="fas fa-image fa-2x text-muted"></i>
+                </div>
+                {% endif %}
+
+                <!-- Recommendation Badge -->
+                <div class="recommendation-badge">
+                    <i class="fas fa-star"></i>
+                    <span>پیشنهاد ویژه</span>
+                </div>
+                
+                <div class="card-body d-flex flex-column">
+                    <h5 class="card-title">{{ product.name_persian }}</h5>
+                    <p class="card-text text-muted">{{ product.brand }}</p>
+                    
+                    {% if product.weight %}
+                    <small class="text-muted mb-2">
+                        <i class="fas fa-weight-hanging me-1"></i>
+                        {{ product.weight }}
+                    </small>
+                    {% endif %}
+                    
+                    {% if product.description_persian %}
+                    <p class="card-text small text-muted">
+                        {{ product.description_persian[:80] }}{% if product.description_persian|length > 80 %}...{% endif %}
+                    </p>
+                    {% endif %}
+                    
+                    <div class="mt-auto">
+                        <div class="d-flex justify-content-between align-items-center mb-3">
+                            <span class="product-price">{{ "{:,.0f}".format(product.price) }} تومان</span>
+                            {% if product.stock_quantity > 0 %}
+                            <span class="badge badge-success">موجود</span>
+                            {% else %}
+                            <span class="badge badge-danger">ناموجود</span>
+                            {% endif %}
+                        </div>
+                        
+                        <div class="d-grid gap-2">
+                            <a href="{{ url_for('product_detail', product_id=product.id) }}" 
+                               class="btn btn-primary">
+                                <i class="fas fa-eye me-2"></i>
+                                مشاهده جزئیات
+                            </a>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+        {% endfor %}
+    </div>
+    {% else %}
+    <!-- No Recommendations Yet -->
+    <div class="text-center py-5">
+        <div class="mb-4">
+            <i class="fas fa-lightbulb fa-5x text-muted mb-3"></i>
+            <h3 class="text-muted">هنوز پیشنهادی آماده نیست!</h3>
+            <p class="text-muted">
+                برای دریافت پیشنهادات شخصی، محصولات را مرور کنید و خریدهایی انجام دهید.
+                <br>
+                هر چه بیشتر از فروشگاه استفاده کنید، پیشنهادات بهتری دریافت خواهید کرد!
+            </p>
+        </div>
+        
+        <div class="d-flex gap-3 justify-content-center">
+            <a href="{{ url_for('products') }}" class="btn btn-primary btn-lg">
+                <i class="fas fa-shopping-bag me-2"></i>
+                مرور محصولات
+            </a>
+            <a href="{{ url_for('index') }}" class="btn btn-outline-primary btn-lg">
+                <i class="fas fa-home me-2"></i>
+                بازگشت به خانه
+            </a>
+        </div>
+    </div>
+    {% endif %}
+    
+    <!-- Tips for Better Recommendations -->
+    <div class="row mt-5">
+        <div class="col-12">
+            <div class="card border-0 bg-dark">
+                <div class="card-body text-center">
+                    <h5 class="card-title text-primary">
+                        <i class="fas fa-tips me-2"></i>
+                        برای پیشنهادات بهتر
+                    </h5>
+                    <div class="row text-center">
+                        <div class="col-md-4 mb-3">
+                            <i class="fas fa-eye fa-2x text-primary mb-2"></i>
+                            <p class="small mb-0">محصولات مختلف را مرور کنید</p>
+                        </div>
+                        <div class="col-md-4 mb-3">
+                            <i class="fas fa-shopping-cart fa-2x text-primary mb-2"></i>
+                            <p class="small mb-0">محصولات را به سبد خرید اضافه کنید</p>
+                        </div>
+                        <div class="col-md-4 mb-3">
+                            <i class="fas fa-receipt fa-2x text-primary mb-2"></i>
+                            <p class="small mb-0">خریدهای خود را تکمیل کنید</p>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<style>
+.recommendation-card {
+    position: relative;
+    transform: translateY(0);
+    transition: all 0.3s ease;
+}
+
+.recommendation-card:hover {
+    transform: translateY(-8px);
+    box-shadow: 0 12px 40px rgba(0, 0, 0, 0.6);
+}
+
+.recommendation-badge {
+    position: absolute;
+    top: 10px;
+    right: 10px;
+    background: linear-gradient(45deg, var(--accent-orange), var(--accent-yellow));
+    color: white;
+    padding: 8px 12px;
+    border-radius: 20px;
+    font-size: 0.75rem;
+    font-weight: 600;
+    z-index: 2;
+    box-shadow: 0 2px 8px rgba(0, 0, 0, 0.3);
+}
+
+.recommendation-badge i {
+    margin-left: 5px;
+    animation: sparkle 2s infinite;
+}
+
+@keyframes sparkle {
+    0%, 100% { transform: scale(1); opacity: 1; }
+    50% { transform: scale(1.2); opacity: 0.8; }
+}
+
+.bg-gradient {
+    background: linear-gradient(135deg, var(--accent-orange), var(--accent-yellow)) !important;
+}
+</style>
+{% endblock %}

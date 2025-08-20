@@ -2,14 +2,26 @@ from flask import render_template, request, redirect, url_for, flash, jsonify
 from flask_login import login_user, logout_user, login_required, current_user
 from werkzeug.security import generate_password_hash
 from app import app, db
-from models import User, Product, Category, Order, OrderItem, CartItem
+from models import User, Product, Category, Order, OrderItem, CartItem, UserProductView, UserPreference, ProductRecommendation
+from recommendation_engine import recommendation_engine
 
 @app.route('/')
 def index():
     # Get featured products
     featured_products = Product.query.filter_by(is_active=True).limit(8).all()
     categories = Category.query.all()
-    return render_template('index.html', products=featured_products, categories=categories)
+    
+    # Get personalized recommendations for authenticated users
+    recommended_products = []
+    if current_user.is_authenticated:
+        recommended_products = recommendation_engine.get_personalized_recommendations(
+            current_user.id, limit=6
+        )
+    
+    return render_template('index.html', 
+                         products=featured_products, 
+                         categories=categories,
+                         recommended_products=recommended_products)
 
 @app.route('/products')
 def products():
@@ -38,13 +50,27 @@ def products():
 @app.route('/product/<int:product_id>')
 def product_detail(product_id):
     product = Product.query.get_or_404(product_id)
-    related_products = Product.query.filter(
-        Product.category_id == product.category_id,
-        Product.id != product.id,
-        Product.is_active == True
-    ).limit(4).all()
     
-    return render_template('product_detail.html', product=product, related_products=related_products)
+    # Track product view for authenticated users
+    if current_user.is_authenticated:
+        recommendation_engine.track_product_view(current_user.id, product_id)
+    
+    # Get improved similar products using recommendation engine
+    related_products = recommendation_engine.get_similar_products(product_id, limit=4)
+    
+    # Get personalized recommendations if available
+    recommended_products = []
+    if current_user.is_authenticated:
+        # Exclude current product and related products from recommendations
+        exclude_ids = [product.id] + [p.id for p in related_products]
+        recommended_products = recommendation_engine.get_personalized_recommendations(
+            current_user.id, limit=4, exclude_product_ids=exclude_ids
+        )
+    
+    return render_template('product_detail.html', 
+                         product=product, 
+                         related_products=related_products,
+                         recommended_products=recommended_products)
 
 @app.route('/add_to_cart/<int:product_id>', methods=['POST'])
 @login_required
@@ -67,6 +93,11 @@ def add_to_cart(product_id):
             quantity=quantity
         )
         db.session.add(cart_item)
+    
+    # Update user preferences for recommendation engine
+    recommendation_engine._update_category_preference(
+        current_user.id, product.category_id, 'cart'
+    )
     
     db.session.commit()
     flash('محصول به سبد خرید اضافه شد!', 'success')
@@ -151,7 +182,7 @@ def place_order():
     db.session.add(order)
     db.session.flush()  # Get order ID
     
-    # Create order items
+    # Create order items and update preferences
     for cart_item in cart_items:
         order_item = OrderItem(
             order_id=order.id,
@@ -160,6 +191,11 @@ def place_order():
             price=cart_item.product.price
         )
         db.session.add(order_item)
+        
+        # Update category preference for purchase (highest weight)
+        recommendation_engine._update_category_preference(
+            current_user.id, cart_item.product.category_id, 'purchase'
+        )
     
     # Clear cart
     CartItem.query.filter_by(user_id=current_user.id).delete()
@@ -288,6 +324,28 @@ def update_order_status(order_id):
     
     flash('وضعیت سفارش به‌روزرسانی شد!', 'success')
     return redirect(url_for('admin_orders'))
+
+@app.route('/recommendations')
+@login_required
+def recommendations():
+    """Dedicated page for personalized recommendations"""
+    # Get comprehensive recommendations
+    all_recommendations = recommendation_engine.get_personalized_recommendations(
+        current_user.id, limit=16
+    )
+    
+    # Get user's top categories for display
+    user_categories = db.session.query(
+        UserPreference.category_id,
+        Category.name_persian,
+        UserPreference.preference_score
+    ).join(Category).filter(
+        UserPreference.user_id == current_user.id
+    ).order_by(UserPreference.preference_score.desc()).limit(5).all()
+    
+    return render_template('recommendations.html', 
+                         recommendations=all_recommendations,
+                         user_categories=user_categories)
 
 @app.context_processor
 def inject_cart_count():

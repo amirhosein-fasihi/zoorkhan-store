@@ -100,3 +100,51 @@ class CartItem(db.Model):
     
     def __repr__(self):
         return f'<CartItem {self.id}>'
+
+class UserProductView(db.Model):
+    """Track user product views for recommendations"""
+    id = db.Column(db.Integer, primary_key=True)
+    user_id = db.Column(db.Integer, db.ForeignKey('user.id'), nullable=False)
+    product_id = db.Column(db.Integer, db.ForeignKey('product.id'), nullable=False)
+    view_count = db.Column(db.Integer, default=1)
+    last_viewed = db.Column(db.DateTime, default=datetime.utcnow)
+    created_at = db.Column(db.DateTime, default=datetime.utcnow)
+    
+    # Relationships
+    user = db.relationship('User', backref='product_views')
+    product = db.relationship('Product', backref='user_views')
+    
+    def __repr__(self):
+        return f'<UserProductView {self.user_id}-{self.product_id}>'
+
+class UserPreference(db.Model):
+    """Store user preferences for personalization"""
+    id = db.Column(db.Integer, primary_key=True)
+    user_id = db.Column(db.Integer, db.ForeignKey('user.id'), nullable=False)
+    category_id = db.Column(db.Integer, db.ForeignKey('category.id'), nullable=False)
+    preference_score = db.Column(db.Float, default=0.0)  # Higher score = more interested
+    created_at = db.Column(db.DateTime, default=datetime.utcnow)
+    updated_at = db.Column(db.DateTime, default=datetime.utcnow, onupdate=datetime.utcnow)
+    
+    # Relationships
+    user = db.relationship('User', backref='preferences')
+    category = db.relationship('Category', backref='user_preferences')
+    
+    def __repr__(self):
+        return f'<UserPreference {self.user_id}-{self.category_id}>'
+
+class ProductRecommendation(db.Model):
+    """Cache personalized recommendations for performance"""
+    id = db.Column(db.Integer, primary_key=True)
+    user_id = db.Column(db.Integer, db.ForeignKey('user.id'), nullable=False)
+    product_id = db.Column(db.Integer, db.ForeignKey('product.id'), nullable=False)
+    recommendation_score = db.Column(db.Float, nullable=False)
+    recommendation_type = db.Column(db.String(50))  # 'similar_users', 'category_preference', 'trending', etc.
+    created_at = db.Column(db.DateTime, default=datetime.utcnow)
+    
+    # Relationships
+    user = db.relationship('User', backref='cached_recommendations')
+    product = db.relationship('Product', backref='recommendations')
+    
+    def __repr__(self):
+        return f'<ProductRecommendation {self.user_id}-{self.product_id}>'
