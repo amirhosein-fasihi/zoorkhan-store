@@ -189,6 +189,7 @@ a:hover {
 .product-card {
     position: relative;
     transition: all 0.4s ease;
+    z-index: 1;
 }
 
 .product-card::before {
@@ -206,6 +207,8 @@ a:hover {
     opacity: 0;
     transition: opacity 0.3s ease;
     border-radius: 12px;
+    pointer-events: none;
+    z-index: 0;
 }
 
 .product-card:hover::before {
