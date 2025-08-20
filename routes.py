@@ -14,9 +14,14 @@ def index():
     # Get personalized recommendations for authenticated users
     recommended_products = []
     if current_user.is_authenticated:
-        recommended_products = recommendation_engine.get_personalized_recommendations(
-            current_user.id, limit=6
-        )
+        try:
+            recommended_products = recommendation_engine.get_personalized_recommendations(
+                current_user.id, limit=6
+            )
+        except Exception as e:
+            # Log the error but don't break the page
+            app.logger.warning(f"Recommendation engine error: {e}")
+            recommended_products = []
     
     return render_template('index.html', 
                          products=featured_products, 
@@ -53,19 +58,37 @@ def product_detail(product_id):
     
     # Track product view for authenticated users
     if current_user.is_authenticated:
-        recommendation_engine.track_product_view(current_user.id, product_id)
+        try:
+            recommendation_engine.track_product_view(current_user.id, product_id)
+        except Exception as e:
+            # Log the error but don't break the page
+            app.logger.warning(f"Product view tracking error: {e}")
     
     # Get improved similar products using recommendation engine
-    related_products = recommendation_engine.get_similar_products(product_id, limit=4)
+    try:
+        related_products = recommendation_engine.get_similar_products(product_id, limit=4)
+    except Exception as e:
+        # Fall back to simple category-based related products
+        app.logger.warning(f"Similar products error: {e}")
+        related_products = Product.query.filter(
+            Product.category_id == product.category_id,
+            Product.id != product.id,
+            Product.is_active == True
+        ).limit(4).all()
     
     # Get personalized recommendations if available
     recommended_products = []
     if current_user.is_authenticated:
-        # Exclude current product and related products from recommendations
-        exclude_ids = [product.id] + [p.id for p in related_products]
-        recommended_products = recommendation_engine.get_personalized_recommendations(
-            current_user.id, limit=4, exclude_product_ids=exclude_ids
-        )
+        try:
+            # Exclude current product and related products from recommendations
+            exclude_ids = [product.id] + [p.id for p in related_products]
+            recommended_products = recommendation_engine.get_personalized_recommendations(
+                current_user.id, limit=4, exclude_product_ids=exclude_ids
+            )
+        except Exception as e:
+            # Log the error but don't break the page
+            app.logger.warning(f"Recommendation engine error: {e}")
+            recommended_products = []
     
     return render_template('product_detail.html', 
                          product=product, 
@@ -95,9 +118,13 @@ def add_to_cart(product_id):
         db.session.add(cart_item)
     
     # Update user preferences for recommendation engine
-    recommendation_engine._update_category_preference(
-        current_user.id, product.category_id, 'cart'
-    )
+    try:
+        recommendation_engine._update_category_preference(
+            current_user.id, product.category_id, 'cart'
+        )
+    except Exception as e:
+        # Log the error but don't break the cart functionality
+        app.logger.warning(f"Category preference update error: {e}")
     
     db.session.commit()
     flash('محصول به سبد خرید اضافه شد!', 'success')
@@ -193,9 +220,13 @@ def place_order():
         db.session.add(order_item)
         
         # Update category preference for purchase (highest weight)
-        recommendation_engine._update_category_preference(
-            current_user.id, cart_item.product.category_id, 'purchase'
-        )
+        try:
+            recommendation_engine._update_category_preference(
+                current_user.id, cart_item.product.category_id, 'purchase'
+            )
+        except Exception as e:
+            # Log the error but don't break the order process
+            app.logger.warning(f"Purchase preference update error: {e}")
     
     # Clear cart
     CartItem.query.filter_by(user_id=current_user.id).delete()
@@ -330,18 +361,27 @@ def update_order_status(order_id):
 def recommendations():
     """Dedicated page for personalized recommendations"""
     # Get comprehensive recommendations
-    all_recommendations = recommendation_engine.get_personalized_recommendations(
-        current_user.id, limit=16
-    )
+    all_recommendations = []
+    user_categories = []
     
-    # Get user's top categories for display
-    user_categories = db.session.query(
-        UserPreference.category_id,
-        Category.name_persian,
-        UserPreference.preference_score
-    ).join(Category).filter(
-        UserPreference.user_id == current_user.id
-    ).order_by(UserPreference.preference_score.desc()).limit(5).all()
+    try:
+        all_recommendations = recommendation_engine.get_personalized_recommendations(
+            current_user.id, limit=16
+        )
+        
+        # Get user's top categories for display
+        user_categories = db.session.query(
+            UserPreference.category_id,
+            Category.name_persian,
+            UserPreference.preference_score
+        ).join(Category).filter(
+            UserPreference.user_id == current_user.id
+        ).order_by(UserPreference.preference_score.desc()).limit(5).all()
+    except Exception as e:
+        # Log the error but still show the page
+        app.logger.warning(f"Recommendations page error: {e}")
+        all_recommendations = []
+        user_categories = []
     
     return render_template('recommendations.html', 
                          recommendations=all_recommendations,
